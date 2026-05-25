@@ -1,19 +1,42 @@
 #!/usr/bin/env bash
-# Remove Adobe Creative Cloud and all Adobe apps from macOS, EXCEPT Acrobat / Acrobat Reader.
+# cleanup_adobe.sh
+# Remove Adobe Creative Cloud and all Adobe apps from macOS,
+# EXCEPT Acrobat / Acrobat Reader.
 #
-# Usage:
-#   ./cleanup_adobe.sh              # dry-run, prints what would be removed
-#   ./cleanup_adobe.sh --execute    # actually remove files (will prompt for sudo)
-#   ./cleanup_adobe.sh --execute -y # skip confirmation prompt
+# Project: https://github.com/thenatewhitaker/Ad0be-Cleanup
+# License: Apache-2.0 (see LICENSE)
 #
-# What this script does:
-#   1. Quits running Adobe processes (skips Acrobat).
-#   2. Runs Adobe's official Creative Cloud uninstaller if present.
-#   3. Removes Adobe apps from /Applications (skips Acrobat / Reader).
-#   4. Removes Adobe support files, caches, preferences, logs, receipts,
-#      LaunchAgents/Daemons, fonts, and hosts entries (skips Acrobat-related items).
+# USE AT YOUR OWN RISK. This script permanently deletes files.
+# Always run without --execute first to review what would be removed.
 
 set -o pipefail
+
+usage() {
+  cat <<'EOF'
+Remove Adobe Creative Cloud and all Adobe apps from macOS,
+EXCEPT Acrobat / Acrobat Reader.
+
+Usage:
+  ./cleanup_adobe.sh              Dry-run; prints what would be removed (default).
+  ./cleanup_adobe.sh --execute    Actually remove files (will prompt for sudo).
+  ./cleanup_adobe.sh --execute -y Skip the confirmation prompt.
+  ./cleanup_adobe.sh --help       Show this help.
+
+What it does:
+  1. Quits running Adobe processes (skips Acrobat).
+  2. Runs Adobe's official Creative Cloud uninstaller if present.
+  3. Removes Adobe apps from /Applications (skips Acrobat / Reader).
+  4. Removes Adobe support files, caches, preferences, logs, receipts,
+     LaunchAgents/Daemons, and font helpers (skips Acrobat-related items).
+  5. Reports (but does NOT modify) /etc/hosts entries that mention Adobe.
+EOF
+}
+
+# macOS only — paths and tools (pkgutil, launchctl, etc.) are platform-specific.
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "This script only runs on macOS." >&2
+  exit 1
+fi
 
 DRY_RUN=1
 ASSUME_YES=0
@@ -21,10 +44,12 @@ for arg in "$@"; do
   case "$arg" in
     --execute|--run|-x) DRY_RUN=0 ;;
     -y|--yes)           ASSUME_YES=1 ;;
-    -h|--help)
-      sed -n '2,15p' "$0"; exit 0 ;;
+    -n|--dry-run)       DRY_RUN=1 ;;
+    -h|--help)          usage; exit 0 ;;
     *)
-      echo "Unknown arg: $arg" >&2; exit 2 ;;
+      echo "Unknown arg: $arg" >&2
+      echo "Try '$0 --help' for usage." >&2
+      exit 2 ;;
   esac
 done
 
